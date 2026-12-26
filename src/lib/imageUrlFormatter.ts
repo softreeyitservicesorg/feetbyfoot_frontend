@@ -21,11 +21,22 @@ export function formatImageUrl(url?: string | null): string {
     trimmed = `${cleanApiBase}${trimmed}`;
   }
 
+  // Old Cloudinary links -> same files copied to our own server
+  const oldCld = trimmed.match(
+    /^https:\/\/res\.cloudinary\.com\/([^/]+)\/(image|video|raw)\/upload\/(?:[^/]+\/)*?(v\d+\/.+)$/
+  );
+  if (oldCld) {
+    const [, acct, kind, rest] = oldCld;
+    return kind === "video"
+      ? `https://feetbyfoot.com/media/c/${acct}/video/upload/${rest}`
+      : `https://feetbyfoot.com/media/c/${acct}/${kind}/${rest}`;
+  }
+
   // Auto-crop/zoom Cloudinary images to fill frame consistently (subject-aware crop)
   if (trimmed.includes("res.cloudinary.com") && trimmed.includes("/upload/")) {
     trimmed = trimmed.replace(
       "/upload/",
-      "/upload/c_fill,g_auto,ar_4:5,q_auto,f_auto/"
+      "/upload/q_auto/"
     );
   }
 

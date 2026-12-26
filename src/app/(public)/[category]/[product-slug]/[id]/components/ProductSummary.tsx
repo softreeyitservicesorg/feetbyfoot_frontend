@@ -11,7 +11,7 @@ import { HassleFreeIcon } from "@/icons/HassleFreeIcon";
 import { MoneyBackIcon } from "@/icons/MoneyBackIcon";
 import { useAppDispatch } from "@/store/hooks";
 import { addToCartAsync } from "@/store/slices/cart.slice";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { openCart } from "@/store/slices/ui.slice";
 import { useSession } from "next-auth/react";
 import { useRouter, usePathname } from "next/navigation";
@@ -29,6 +29,7 @@ interface ProductSummaryProps {
     mrp: number;
     description: string;
     baseImage: string;
+    quantity?: number;
     sizes: {
       _id?: string;
       size: string;
@@ -53,6 +54,7 @@ export default function ProductSummary({
   selectedColor = null,
   onColorSelect,
 }: ProductSummaryProps) {
+  product = { ...product, sizes: product.sizes || [] };
   const dispatch = useAppDispatch();
   const { data: session } = useSession();
   const router = useRouter();
@@ -64,7 +66,7 @@ export default function ProductSummary({
 
   // Derive unique colors from all variants
   const uniqueColors = Array.from(
-    new Set(product.sizes.map((s) => s.color).filter((c) => c && c !== "Default")),
+    new Set((product.sizes || []).map((s) => s.color).filter((c) => c && c !== "Default")),
   ) as string[];
 
   // Filter sizes available for the selected color
@@ -72,14 +74,25 @@ export default function ProductSummary({
     ? product.sizes.filter((s) => s.color === selectedColor)
     : product.sizes;
 
+  // Auto-select the size if only one purchasable size exists
+  useEffect(() => {
+    const available = sizesForColor.filter((s) => s.isActive && s.quantity > 0);
+    if (available.length === 1 && selectedSize !== available[0].size) {
+      setSelectedSize(available[0].size);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedColor, selectedSize, product.id]);
+
   // Check if currently selected combination is out of stock
   const selectedVariant = product.sizes.find(
     (s) =>
       s.size === selectedSize && (!selectedColor || s.color === selectedColor),
   );
-  const isOutOfStock =
-    !!selectedVariant &&
-    (selectedVariant.quantity <= 0 || !selectedVariant.isActive);
+  const hasVariants = product.sizes.length > 0;
+  const isOutOfStock = hasVariants
+    ? !!selectedVariant &&
+      (selectedVariant.quantity <= 0 || !selectedVariant.isActive)
+    : (product.quantity ?? 0) <= 0;
   const [loading, setLoading] = useState(false);
   
   // Pincode Check State
@@ -125,12 +138,12 @@ export default function ProductSummary({
       return;
     }
 
-    if (hasColors && !selectedColor) {
+    if (uniqueColors.length > 1 && !selectedColor) {
       alert("Please select a color");
       return;
     }
 
-    if (!selectedSize) {
+    if (product.sizes.length > 0 && !selectedSize) {
       alert("Please select a size");
       return;
     }
@@ -148,7 +161,7 @@ export default function ProductSummary({
           name: product.name,
           price: product.price,
           image: product.baseImage,
-          size: selectedSize,
+          ...(selectedSize ? { size: selectedSize } : {}),
           color: selectedColor ?? undefined,
           quantity,
         }),
@@ -227,7 +240,13 @@ export default function ProductSummary({
       <p className="text-[10px] text-gray-500 mb-4">(Inclusive of all taxes)</p>
 
       {/* Color Selector */}
-      {hasColors && (
+      {uniqueColors.length === 1 && (
+        <p className="text-sm mb-4">
+          Color: <span className="font-medium">{uniqueColors[0]}</span>
+        </p>
+      )}
+
+      {uniqueColors.length > 1 && (
         <div className="mb-4">
           <p className="text-sm font-medium mb-2">SELECT COLOR</p>
           <div className="flex flex-wrap gap-2">
@@ -254,11 +273,13 @@ export default function ProductSummary({
         </div>
       )}
 
-      <SizeSelector
-        sizes={sizesForColor}
-        selectedSize={selectedSize}
-        onSelectSize={setSelectedSize}
-      />
+      {hasVariants && (
+        <SizeSelector
+          sizes={sizesForColor}
+          selectedSize={selectedSize}
+          onSelectSize={setSelectedSize}
+        />
+      )}
 
       {/* Out of Stock indicator */}
       {isOutOfStock && (

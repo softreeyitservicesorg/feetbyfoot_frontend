@@ -60,6 +60,7 @@ export interface AdminFormProps {
   fields: FormField[];
   initialValues?: Record<string, unknown>;
   onSubmit: (values: Record<string, unknown>) => Promise<void> | void;
+  draftKey?: string;
   onCancel?: () => void;
   submitLabel?: string;
   onValuesChange?: (
@@ -366,7 +367,7 @@ function MultiSelectInput({
   // When options change (e.g. category switch filters subcategories), remove
   // any selected values that are no longer present in the new options list.
   useEffect(() => {
-    if (selectedValues.length === 0 || options.length === 0) return;
+    if (field.allowCustom || selectedValues.length === 0 || options.length === 0) return;
     const valid = selectedValues.filter((v) =>
       options.some((opt) => opt.value === v)
     );
@@ -652,17 +653,25 @@ function SizesFieldInput({
               </label>
               {colorOptions?.length ? (
                 <div className="relative">
-                  <select
+                  <input
+                    type="text"
+                    list={`size-color-options-${index}`}
                     value={row.color}
-                    onChange={(e) => updateRow(index, { color: e.target.value })}
-                    className="w-full h-9 px-3 text-xs rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-amber-400 appearance-none pr-7 cursor-pointer"
-                  >
-                    <option value="" disabled>Select</option>
+                    onChange={(e) => {
+                      const typed = e.target.value;
+                      const match = colorOptions.find(
+                        (opt) => String(opt.value).toLowerCase() === typed.trim().toLowerCase()
+                      );
+                      updateRow(index, { color: match ? String(match.value) : typed });
+                    }}
+                    placeholder="Select or type a color"
+                    className="w-full h-9 px-3 text-xs rounded-lg border border-neutral-200 bg-white focus:outline-none focus:border-amber-400"
+                  />
+                  <datalist id={`size-color-options-${index}`}>
                     {colorOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
-                  </select>
-                  <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                  </datalist>
                 </div>
               ) : (
                 <input
@@ -986,6 +995,31 @@ function FieldInput({
    MAIN FORM
 ========================================================= */
 
+
+function stripFiles(v: unknown): unknown {
+  if (typeof File !== "undefined" && v instanceof File) return undefined;
+  if (Array.isArray(v)) return v.map(stripFiles).filter((x) => x !== undefined);
+  if (v && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+      const r = stripFiles(val);
+      if (r !== undefined) out[k] = r;
+    }
+    return out;
+  }
+  return v;
+}
+
+function readDraft(key?: string): Record<string, unknown> | null {
+  if (!key || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AdminForm({
   title = "",
   description,
@@ -995,17 +1029,63 @@ export function AdminForm({
   onCancel,
   submitLabel = "Save",
   onValuesChange,
+  draftKey,
 }: AdminFormProps) {
+  const [restored, setRestored] = useState(false);
+  const touched = useRef(false);
   const [values, setValues] =
-    useState<Record<string, unknown>>(initialValues);
+    useState<Record<string, unknown>>(() => {
+      const draft = readDraft(draftKey);
+      return draft ? { ...initialValues, ...draft } : initialValues;
+    });
+
+  useEffect(() => {
+    if (readDraft(draftKey)) setRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!draftKey || !touched.current) return;
+    const t = setTimeout(() => {
+      try {
+        window.localStorage.setItem(draftKey, JSON.stringify(stripFiles(values)));
+      } catch {}
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [values, draftKey]);
+
+  const discardDraft = () => {
+    try { if (draftKey) window.localStorage.removeItem(draftKey); } catch {}
+    touched.current = false;
+    setValues(initialValues);
+    setRestored(false);
+  };
   const [errors, setErrors] =
     useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const set = (key: string, value: unknown) => {
+    touched.current = true;
     setValues((prev) => {
-      const next = { ...prev, [key]: value };
+      let next: Record<string, unknown> = { ...prev, [key]: value };
+      if (key === "colors" && Array.isArray(value)) {
+        const lc = (x: unknown) => String(x ?? "").trim().toLowerCase();
+        const newColors = value as string[];
+        const oldColors = Array.isArray(prev.colors) ? (prev.colors as string[]) : [];
+        const isEmpty = (r: any) => !String(r.size ?? "").trim() && !String(r.sku ?? "").trim() && !(Number(r.quantity) > 0);
+        let rows: any[] = Array.isArray(prev.sizes) ? [...(prev.sizes as any[])] : [];
+        const removed = oldColors.filter((c) => !newColors.some((n) => lc(n) === lc(c)));
+        rows = rows.filter((r) => !(removed.some((c) => lc(c) === lc(r.color)) && isEmpty(r)));
+        for (const c of newColors) {
+          if (rows.some((r) => lc(r.color) === lc(c))) continue;
+          const blank = rows.findIndex((r) => !lc(r.color) && isEmpty(r));
+          if (blank >= 0) rows[blank] = { ...rows[blank], color: c };
+          else rows.push({ color: c, size: "", sku: "", quantity: 0, isActive: true, title: "", description: "", imageUrls: [] });
+        }
+        if (rows.length === 0) rows = [{ color: "", size: "", sku: "", quantity: 0, isActive: true, title: "", description: "", imageUrls: [] }];
+        next = { ...next, sizes: rows };
+      }
       const transformed = onValuesChange?.(next, prev);
       return transformed ?? next;
     });
@@ -1087,6 +1167,14 @@ console.log("values",values)
           )}
         </div> : null}
 
+      {restored && (
+        <div className="mx-6 mt-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-800">
+          <span>Draft restored. Re-select any images you had just picked.</span>
+          <button type="button" onClick={discardDraft} className="font-semibold underline">
+            Discard draft
+          </button>
+        </div>
+      )}
       <form onSubmit={handleSubmit} noValidate>
         <div className="px-6 py-5 grid grid-cols-2 gap-x-5 gap-y-4">
           {fields.map((field) => (

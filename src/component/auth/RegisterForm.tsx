@@ -6,6 +6,7 @@ import Button from "../ui/Button";
 import { authService } from "@/domain/application/services/auth.service";
 import { AuthError } from "@/domain/application/errors/AuthError";
 import { AutoCloseMessage } from "../ui/AutoCloseMessage";
+import { formatIdentifier } from "@/lib/phone";
 
 export default function RegisterForm() {
   const [loading, setLoading] = useState(false);
@@ -29,8 +30,8 @@ export default function RegisterForm() {
     let { name, value } = e.target;
 
     // Smart auto-correct for phone field
-    if (name === "phone" && /^\d{10}$/.test(value)) {
-      value = `+91${value}`;
+    if (name === "phone") {
+      value = formatIdentifier(value);
     }
 
     setFormValues((prev) => ({

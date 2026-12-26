@@ -15,9 +15,9 @@ import { authOptions } from "@/app/services/auth/[...nextauth]/route";
 
 const CategoryStrip = nextDynamic(() => import("@/component/home/CategoryStrip"));
 const BestSelling = nextDynamic(() => import("@/component/home/BestSelling"));
+const SocksSection = nextDynamic(() => import("@/component/home/SocksSection"));
 const TowelSection = nextDynamic(() => import("@/component/home/TowelSection"));
 const PromoSection = nextDynamic(() => import("@/component/home/PromoSection"));
-const ShopByCategory = nextDynamic(() => import("@/component/home/ShopByCategory"));
 const CustomerShowcase = nextDynamic(() => import("@/component/home/CustomerShowcase"));
 const HelpCTA = nextDynamic(() => import("@/component/home/HelpCTA"));
 const TrendingGallery = nextDynamic(() => import("@/component/home/TrendingGallery"));
@@ -219,11 +219,11 @@ export default async function HomePage({
     <>
       <HeroBanner />
       <Marquee />
-      <CategoryStrip />
+      <SocksSection />
       <BestSelling />
       <TowelSection />
+      <CategoryStrip />
       <PromoSection />
-      <ShopByCategory />
       <HelpCTA />
       <CustomerShowcase />
       <TrendingGallery />

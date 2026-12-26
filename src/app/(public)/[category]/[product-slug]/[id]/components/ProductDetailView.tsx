@@ -19,7 +19,17 @@ export default function ProductDetailView({
   averageRating,
   reviews,
 }: ProductDetailViewProps) {
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const singleColor = (() => {
+    const c = Array.from(
+      new Set(
+        (product.sizes ?? [])
+          .map((s: any) => s.color)
+          .filter((c: any) => c && c !== "Default")
+      )
+    );
+    return c.length === 1 ? (c[0] as string) : null;
+  })();
+  const [selectedColor, setSelectedColor] = useState<string | null>(singleColor);
 
   // Determine the active color details from the sizes array
   // Find the first size for the selected color that has details (title, description, or images)

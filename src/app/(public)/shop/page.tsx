@@ -187,7 +187,7 @@ export default async function ShopPage({
             alt="Shop Banner"
             width={1200}
             height={300}
-            className="w-full h-auto object-cover"
+            className="w-full h-[160px] sm:h-[200px] md:h-[240px] lg:h-[280px] object-cover object-center"
             unoptimized={Boolean(outletBannerUrl)}
           />
         </div>

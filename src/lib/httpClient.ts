@@ -109,8 +109,13 @@ class HttpClient {
             ?.requiresAuth === true ||
           error.config?.headers?.["X-Requires-Auth"] === "true";
 
-        if ((status === 401 || status === 403) && isBrowser && requiresAuth) {
-          await signOutToHome();
+        if (status === 401 && isBrowser && requiresAuth) {
+          // Only sign out a real session; a guest has nothing to sign out of
+          const { getSession } = await import("next-auth/react");
+          const current = await getSession();
+          if (current) {
+            await signOutToHome();
+          }
         }
 
         return Promise.reject({

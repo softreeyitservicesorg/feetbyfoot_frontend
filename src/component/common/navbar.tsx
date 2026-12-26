@@ -40,6 +40,11 @@ function DesktopNavSkeleton() {
   );
 }
 
+const COMING_SOON = ["belts", "underwear", "accessories", "scarves"];
+const isComingSoon = (c: { name: string; subcategories?: unknown[] }) =>
+  COMING_SOON.includes(String(c.name).trim().toLowerCase()) &&
+  (c.subcategories ?? []).length === 0;
+
 function DesktopMegaNav({
   pathname,
   megaGroups,
@@ -116,7 +121,8 @@ function DesktopMegaNav({
                 >
                   {categories.map((c) => {
                     const subs = c.subcategories ?? [];
-                    const catHeader = categoryIsHeaderOnly(g, c);
+                    const soon = isComingSoon(c);
+                    const catHeader = soon || categoryIsHeaderOnly(g, c);
                     const catLink = categoryHref(g, c);
                     return (
                       <div key={c.id} className="min-w-[140px] w-full">
@@ -146,31 +152,36 @@ function DesktopMegaNav({
                         )}
                         {/* Category name */}
                         {catHeader ? (
-                          <span className="text-[10px] sm:text-[11px] font-bold text-black uppercase tracking-wide block mb-2 cursor-default">
+                          <span className="text-xs sm:text-sm lg:text-base font-semibold text-black uppercase tracking-wider block mb-2 cursor-default">
                             {c.name}
                           </span>
                         ) : (
                           <Link
                             href={catLink}
-                            className="text-[10px] sm:text-[11px] font-bold text-black uppercase tracking-wide hover:underline block mb-2"
+                            className="text-xs sm:text-sm lg:text-base font-semibold text-black uppercase tracking-wider hover:underline block mb-2"
                           >
                             {c.name}
                           </Link>
                         )}
+                        {soon && (
+                          <span className="inline-block text-[10px] font-semibold uppercase tracking-wide bg-yellow-400 text-black px-2 py-0.5 rounded">
+                            Coming Soon
+                          </span>
+                        )}
                         {/* Subcategory list */}
-                        <ul className="space-y-1.5">
+                        <ul className={subs.length > 3 ? "grid grid-cols-2 gap-x-4 gap-y-1" : "space-y-1.5"}>
                           {subs.map((s) => {
                             const subHeader = subcategoryIsHeaderOnly(g, s);
                             return (
                               <li key={s.id}>
                                 {subHeader ? (
-                                  <span className="text-[11px] sm:text-xs text-gray-500 cursor-default">
+                                  <span className="text-sm text-gray-600 tracking-normal whitespace-nowrap cursor-default">
                                     {s.name}
                                   </span>
                                 ) : (
                                   <Link
                                     href={subcategoryHref(g, c, s)}
-                                    className="text-[11px] sm:text-xs text-gray-600 hover:text-black"
+                                    className="text-sm text-gray-600 tracking-normal whitespace-nowrap hover:text-black"
                                   >
                                     {s.name}
                                   </Link>
@@ -320,24 +331,30 @@ function MobileMenuDrawer({
                   >
                     <div className="pl-4 pb-3 space-y-3">
                       {categories.map((c) => {
-                        const catHeader = categoryIsHeaderOnly(g, c);
+                        const soon = isComingSoon(c);
+                        const catHeader = soon || categoryIsHeaderOnly(g, c);
                         const catLink = categoryHref(g, c);
                         const subs = c.subcategories ?? [];
 
                         return (
                           <div key={c.id}>
                             {catHeader ? (
-                              <span className="block py-2 text-xs font-semibold uppercase text-gray-800">
+                              <span className="block py-2 text-sm font-semibold uppercase tracking-wide text-gray-800">
                                 {c.name}
                               </span>
                             ) : (
                               <Link
                                 href={catLink}
                                 onClick={onClose}
-                                className="block py-2 text-xs font-semibold uppercase text-gray-800 hover:text-black"
+                                className="block py-2 text-sm font-semibold uppercase tracking-wide text-gray-800 hover:text-black"
                               >
                                 {c.name}
                               </Link>
+                            )}
+                            {soon && (
+                              <span className="inline-block text-[10px] font-semibold uppercase tracking-wide bg-yellow-400 text-black px-2 py-0.5 rounded">
+                                Coming Soon
+                              </span>
                             )}
                             {subs.length > 0 && (
                               <ul className="pl-3 space-y-1">
@@ -372,6 +389,21 @@ function MobileMenuDrawer({
               </div>
             );
           })}
+        
+          <Link
+            href="/account"
+            onClick={onClose}
+            className="block py-3 px-2 text-sm font-medium text-gray-700 hover:text-black border-b border-neutral-100"
+          >
+            My Account
+          </Link>
+          <Link
+            href="/account/orders"
+            onClick={onClose}
+            className="block py-3 px-2 text-sm font-medium text-gray-700 hover:text-black border-b border-neutral-100"
+          >
+            My Orders
+          </Link>
         </nav>
       </div>
     </>
@@ -582,6 +614,9 @@ const ensureExtraGroups = (groups: MenuGroup[]): MenuGroup[] => {
               height={30}
               className="sm:w-[36px] sm:h-[36px]"
             />
+            <span className="hidden sm:inline text-base lg:text-lg font-bold tracking-wide text-black whitespace-nowrap">
+              FEET BY FOOT
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -633,7 +668,7 @@ const ensureExtraGroups = (groups: MenuGroup[]): MenuGroup[] => {
             </button>
 
             {/* Account */}
-            <Link href="/login" aria-label="Account" className="hover:text-black transition-colors p-1 hidden sm:block">
+            <Link href="/account" aria-label="My Account" className="hover:text-black transition-colors p-1">
               <ProfileIcon width={19} height={19} className="lg:w-[21px] lg:h-[21px]" fill="currentColor" />
             </Link>
 

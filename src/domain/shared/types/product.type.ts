@@ -20,6 +20,7 @@ export interface ProductColorDetail {
 }
 
 export interface Product {
+  quantity?: number;
   _id: string;
   name: string;
   description: string;

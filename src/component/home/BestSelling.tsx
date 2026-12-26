@@ -20,24 +20,11 @@ export default async function BestSelling() {
     [];
   try {
     const response = await getBestSellingProducts();
-    const raw = response?.products ?? [];
-    // Spread across categories: round-robin so neighbours differ.
-    const byCat = new Map<string, typeof raw>();
-    for (const pr of raw) {
-      const key = (pr as any).category ?? "other";
-      if (!byCat.has(key)) byCat.set(key, []);
-      byCat.get(key)!.push(pr);
-    }
-    const buckets = Array.from(byCat.values());
-    const spread: typeof raw = [];
-    let i = 0;
-    while (spread.length < raw.length) {
-      const b = buckets[i % buckets.length];
-      if (b.length) spread.push(b.shift()!);
-      i++;
-      if (buckets.every((x) => x.length === 0)) break;
-    }
-    products = spread.slice(0, 8);
+    const raw = [...(response?.products ?? [])].sort(
+      (x: any, y: any) =>
+        new Date(y.createdAt ?? 0).getTime() - new Date(x.createdAt ?? 0).getTime(),
+    );
+    products = raw.slice(0, 8);
   } catch {
     return null;
   }

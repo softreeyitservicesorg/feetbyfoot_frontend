@@ -2,7 +2,7 @@ import { cartService } from "@/domain/application/services/cart.service";
 
 interface CartActionParams {
   id: string;
-  size: string;
+  size?: string;
   quantity?: number;
   itemId?: string;
   isAuthenticated: boolean;

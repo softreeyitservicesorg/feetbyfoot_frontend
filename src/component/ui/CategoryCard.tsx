@@ -2,7 +2,8 @@ import { CategoryItem } from "@/domain/shared/types/category";
 import Image from "next/image";
 import Link from "next/link";
 
-export default function CategoryCard({ label, image, href }: CategoryItem) {
+export default function CategoryCard({ label, image, href, fill }: CategoryItem & { fill?: boolean }) {
+  const imgProps = fill ? { fill: true as const } : { width: 600, height: 400 };
   return (
     <Link 
       href={href} 
@@ -11,9 +12,8 @@ export default function CategoryCard({ label, image, href }: CategoryItem) {
       <Image
         src={image}
         alt={label}
-        width={600}
-        height={400}
-        className="w-full h-full object-cover rounded-xl sm:rounded-2xl transition-transform duration-500 group-hover:scale-105"
+        {...imgProps}
+        className={`${fill ? "" : "w-full h-full "}object-cover rounded-xl sm:rounded-2xl transition-transform duration-500 group-hover:scale-105`}
         sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 25vw"
       />
 

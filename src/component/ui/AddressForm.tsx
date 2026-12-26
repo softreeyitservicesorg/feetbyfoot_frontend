@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { AddressType } from "@/domain/shared/types/address.types";
 import { AddressService } from "@/domain/application/services/address.service";
 import { DeliveryService } from "@/domain/application/services/delivery.service";
+import { tenDigits } from "@/lib/phone";
 
 type Props = {
   type: AddressType;
@@ -38,7 +39,7 @@ export default function AddressForm({
 
   const [form, setForm] = useState({
     fullName: initialData?.fullName ?? "",
-    phone: initialData?.phone ?? "",
+    phone: tenDigits(initialData?.phone ?? ""),
     addressLine1: initialData?.addressLine1 ?? "",
     addressLine2: initialData?.addressLine2 ?? "",
     city: initialData?.city ?? "",
@@ -113,7 +114,7 @@ export default function AddressForm({
 
     setForm((prev) => ({
       ...prev,
-      [name]: inputType === "checkbox" ? checked : value,
+      [name]: inputType === "checkbox" ? checked : name === "phone" ? tenDigits(value) : value,
     }));
   };
 
@@ -188,6 +189,8 @@ export default function AddressForm({
         <input
           name="phone"
           placeholder="Phone"
+          type="tel"
+          inputMode="numeric"
           value={form.phone}
           onChange={handleChange}
           className={inputClass}

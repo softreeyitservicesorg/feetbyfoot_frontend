@@ -1,7 +1,7 @@
 export interface CartItem {
   _id: string;
   productId: string;
-  size: string;
+  size?: string;
   quantity: number;
   productImage: string;
   productName: string;
@@ -43,20 +43,21 @@ export interface Cart {
 
 export interface AddToCartRequest {
   productId: string;
-  size: string;
+  size?: string;
   quantity: number;
+  color?: string;
 }
 
 export interface UpdateCartItemRequest {
   productId: string;
-  size: string;
+  size?: string;
   quantity: number;
 }
 
 export interface DeleteCartItemsRequest {
   items: {
     productId: string;
-    size: string;
+    size?: string;
     itemId?: string;
   }[];
 }

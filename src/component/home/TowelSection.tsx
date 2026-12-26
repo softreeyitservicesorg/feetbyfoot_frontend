@@ -30,7 +30,10 @@ const getTowelProducts = cache(async () => {
     // ignore
   }
 
-  return Array.from(map.values());
+  return Array.from(map.values()).sort(
+    (x: any, y: any) =>
+      new Date(y.createdAt ?? 0).getTime() - new Date(x.createdAt ?? 0).getTime(),
+  );
 });
 
 export default async function TowelSection() {

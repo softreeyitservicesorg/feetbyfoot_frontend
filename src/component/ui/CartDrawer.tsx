@@ -66,7 +66,7 @@ export default function CartDrawer({
 
   const handleIncrease = async (
     id: string,
-    size: string,
+    size: string | undefined,
     quantity: number,
     itemId?: string
   ) => {
@@ -87,7 +87,7 @@ export default function CartDrawer({
 
   const handleDecrease = async (
     id: string,
-    size: string,
+    size: string | undefined,
     quantity: number,
     itemId?: string
   ) => {
@@ -109,7 +109,7 @@ export default function CartDrawer({
 
   const handleRemove = async (
     id: string,
-    size: string,
+    size: string | undefined,
     itemId?: string
   ) => {
     await handleRemoveCart({
@@ -190,7 +190,7 @@ export default function CartDrawer({
                   {item.name}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
-                  Size: {item.size}
+                  {item.size ? `Size: ${item.size}` : null}
                 </p>
 
                 <div className="flex items-center justify-between mt-3">

@@ -11,6 +11,7 @@ import { useAppDispatch } from "@/store/hooks";
 import { migrateCartAsync } from "@/store/slices/cart.slice";
 import { store } from "@/store";
 import { auth } from "@/lib/firebase";
+import { formatIdentifier } from "@/lib/phone";
 import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from "firebase/auth";
 
 export default function LoginForm() {
@@ -46,12 +47,7 @@ export default function LoginForm() {
   }, [otpSent, timer]);
 
   const handleIndentifier = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value;
-    
-    // Smart auto-correct: If it's a 10-digit number, add +91
-    if (/^\d{10}$/.test(value)) {
-      value = `+91${value}`;
-    }
+    const value = formatIdentifier(e.target.value);
 
     const type = validate(value);
     if (type === 'email') {

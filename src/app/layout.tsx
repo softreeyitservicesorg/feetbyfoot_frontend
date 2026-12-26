@@ -6,6 +6,7 @@ import ReduxProvider from "@/store/ReduxProvider";
 import CartSyncProvider from "@/domain/application/providers/CartSyncProvider";
 import { AuthProvider } from "@/domain/application/providers/Authproviders";
 import RazorpayScript from "@/component/common/RazorpayScript";
+import MetaPixel from "@/component/common/MetaPixel";
 
 
 export const poppins = Poppins({
@@ -77,8 +78,18 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
         />
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-E6H685J2R9"></script>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+if (!location.pathname.startsWith('/admin')) { gtag('config', 'G-E6H685J2R9'); }`,
+          }}
+        />
       </head>
       <body className={`${inter.variable} antialiased`}>
+        <MetaPixel />
 
         <AuthProvider>
           <RazorpayScript />

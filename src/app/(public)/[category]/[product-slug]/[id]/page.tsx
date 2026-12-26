@@ -76,7 +76,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
     imageUrls,
     sizes,
     colorDetails,
-    brand
+    brand,
+    quantity
   } = product;
 
   const products = {
@@ -86,7 +87,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
     mrp: price,
     description,
     images: imageUrls,
-    sizes,
+    sizes: sizes || [],
+    quantity: quantity ?? 0,
     colorDetails,
     baseImage: imageUrls.length > 0 ? imageUrls[0] : "",
   };

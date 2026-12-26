@@ -19,11 +19,12 @@ export default function SizeSelector({
   selectedSize,
   onSelectSize,
 }: SizeSelectorProps) {
-  console.log("[SizeSelector] sizes prop received:", sizes, "type:", typeof sizes, "isArray:", Array.isArray(sizes));
 
   return (
     <div>
-      <p className="text-sm font-medium mb-2">SELECT SIZE</p>
+      <p className="text-sm font-medium mb-2">
+        {(sizes ?? []).length > 1 ? "SELECT SIZE" : "SIZE"}
+      </p>
 
       <div className="flex flex-wrap gap-3">
         {(sizes ?? []).map((item, index) => {

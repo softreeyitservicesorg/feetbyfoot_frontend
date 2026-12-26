@@ -37,7 +37,7 @@ const CATEGORY_CONFIG = {
     sectionBannerKey: "KIDS",
   },
   unisex: {
-    label: "Unisex",
+    label: "Unisex Socks",
     title: "Unisex Socks & Products",
     description: "Shop premium unisex products at Feet By Foot",
     gender: "UNISEX",
@@ -69,6 +69,13 @@ const CATEGORY_CONFIG = {
     description: "Explore Feet By Foot products by brand",
   },
 } as const;
+
+const CATEGORY_BANNER_KEYS: Record<string, string> = {
+  "6ab4bbd4f2a808f90269b3f5": "BELTS",
+  "6ab4bcdef2a808f90269b4c6": "ACCESSORIES",
+  "6ab4c851f2a808f90269b7e2": "UNDERWEAR",
+  "6ab4cd76f2a808f90269b88e": "SCARVES",
+};
 
 function CategoryBannerPicture({
   src,
@@ -353,7 +360,18 @@ export default async function CategoryPage({
   const FALLBACK_BANNER_SRC = "/assets/images/mens-category-banner.png";
 
   let sectionBanners: { _id: string; image: string; isActive: boolean }[] = [];
-  if ("sectionBannerKey" in config) {
+  const ownBannerKey = toArray(resolvedSearchParams.category)
+    .map((id) => CATEGORY_BANNER_KEYS[id])
+    .find(Boolean);
+  if (ownBannerKey) {
+    try {
+      const own = await SectionBannerService.getBySectionKey(ownBannerKey);
+      sectionBanners = own.filter((b) => b.isActive);
+    } catch {
+      sectionBanners = [];
+    }
+  }
+  if (sectionBanners.length === 0 && "sectionBannerKey" in config) {
     try {
       const list = await SectionBannerService.getBySectionKey(
         config.sectionBannerKey,

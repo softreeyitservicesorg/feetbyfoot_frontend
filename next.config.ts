@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
+    dangerouslyAllowLocalIP: true,
     remotePatterns: [
       {
         protocol: "https",
@@ -45,6 +46,16 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "www.laviors.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "feetbyfoot.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "www.feetbyfoot.com",
         pathname: "/**",
       },
     ],

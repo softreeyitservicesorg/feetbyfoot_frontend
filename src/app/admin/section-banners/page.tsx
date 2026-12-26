@@ -50,6 +50,10 @@ const SECTION_OPTIONS = [
   "BRAND",
   "TOWELS",
   "UNISEX",
+  "BELTS",
+  "ACCESSORIES",
+  "UNDERWEAR",
+  "SCARVES",
 ];
 
 /* ================= ACTION DROPDOWN ================= */

@@ -34,14 +34,12 @@ import { X, Tag, ChevronDown, ChevronUp } from "lucide-react";
 
 export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
-  if (!isOpen) return null;
   const pathname = usePathname();
   const { data: session, status } = useSession();
 
   const dispatch = useAppDispatch();
   const items = useAppSelector((state) => state.cart.items);
 
-  console.log("items", items);
 
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedShippingId, setSelectedShippingId] = useState<string | null>(
@@ -98,7 +96,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
   /* ---------------- FETCH ADDRESSES ---------------- */
   useEffect(() => {
     const fetchAddresses = async () => {
-      if (!session) return;
+      if (status !== "authenticated") return;
 
       try {
         setAddressLoading(true);
@@ -115,13 +113,11 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
           (a) => a.type === "Shipping" && a.isDefault,
         );
 
-        console.log("defaultShipping", defaultShipping);
 
         const defaultBilling = sorted.find(
           (a) => a.type === "Billing" && a.isDefault,
         );
 
-        console.log("defaultBilling", defaultBilling);
 
         if (defaultShipping) {
           setSelectedShippingId(defaultShipping?._id);
@@ -138,7 +134,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
     };
 
     const syncCartWithBackend = async () => {
-      if (status === "authenticated") {
+      if (status === "authenticated" && (session?.user as any)?.role === "customer") {
         try {
           setIsSyncing(true);
           const response = await cartService.getCart();
@@ -162,12 +158,11 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
       }
     };
 
+    if (!isOpen) return;
     fetchAddresses();
     syncCartWithBackend();
-  }, [session, status, dispatch]);
+  }, [isOpen, status, dispatch, session]);
 
-  console.log("selectedShippingId", selectedShippingId);
-  console.log("selectedBillingId", selectedBillingId);
 
 
   /* ---------------- CHECK SERVICEABILITY ---------------- */
@@ -215,7 +210,6 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
         orderAmount: subtotal,
       });
 
-      console.log("response", response);
 
       setDiscount(response.discount);
       setCouponId(response.couponCode);
@@ -252,7 +246,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
 
   const handleIncrease = async (
     id: string,
-    size: string,
+    size: string | undefined,
     quantity: number,
     itemId?: string,
   ) => {
@@ -275,7 +269,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
 
   const handleDecrease = async (
     id: string,
-    size: string,
+    size: string | undefined,
     quantity: number,
     itemId?: string,
   ) => {
@@ -301,7 +295,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
     setIsSyncing(false);
   };
 
-  const handleRemove = async (id: string, size: string, itemId?: string) => {
+  const handleRemove = async (id: string, size: string | undefined, itemId?: string) => {
     setIsSyncing(true);
     await handleRemoveCart({
       id,
@@ -432,7 +426,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
     }
   };
 
-  console.log(shippingAddresses);
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end bg-black/60 backdrop-blur-sm transition-opacity">
@@ -485,7 +479,7 @@ export default function CartDrawer({ isOpen, onClose }: { isOpen: boolean; onClo
                               {item.name}
                             </p>
                             <p className="text-xs text-gray-500 mt-1">
-                              Size: {item.size}
+                              {item.size ? `Size: ${item.size}` : null}
                             </p>
                           </div>
                           <div className="flex items-center justify-between mt-3">

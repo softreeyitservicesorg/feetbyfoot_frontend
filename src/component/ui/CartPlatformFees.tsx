@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { AppliedFee } from "@/domain/shared/types/cart.type";
 import { CheckoutPaymentMethod } from "@/lib/payments/razorpay/razorpay.client";
 import { cartService } from "@/domain/application/services/cart.service";
@@ -30,10 +31,12 @@ export default function CartPlatformFees({
   const [platformFee, setPlatformFee] = useState<number>(0);
   const [cartLoading, setCartLoading] = useState(false);
   const hasCartItems = subtotal > 0;
+  const { status, data: session } = useSession();
+  const isCustomer = (session?.user as any)?.role === "customer";
 
   /* ---------------- FETCH CART WITH PAYMENT METHOD ---------------- */
   useEffect(() => {
-    if (!hasCartItems || isSyncing) return;
+    if (!hasCartItems || isSyncing || status !== "authenticated" || !isCustomer) return;
 
     const fetchCartPricing = async () => {
       try {
@@ -42,13 +45,15 @@ export default function CartPlatformFees({
         const cart = response?.data;
         setAppliedFees(cart?.appliedFees ?? []);
         setPlatformFee(cart?.platformFee ?? 0);
+      } catch (err) {
+        console.error("Failed to load cart pricing", err);
       } finally {
         setCartLoading(false);
       }
     };
 
     fetchCartPricing();
-  }, [paymentMethod, hasCartItems, subtotal, discount, isSyncing]);
+  }, [paymentMethod, hasCartItems, subtotal, discount, isSyncing, status, isCustomer]);
 
   const finalTotal = subtotal + platformFee - discount;
 

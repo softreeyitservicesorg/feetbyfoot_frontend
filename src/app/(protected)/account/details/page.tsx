@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { authService } from "@/domain/application/services/auth.service";
 import { useLayout } from "@/domain/application/context/LayoutContext";
+import { formatIdentifier } from "@/lib/phone";
 
 type AccountForm = {
   firstName: string;
@@ -69,7 +70,10 @@ export default function AccountPage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [e.target.name]:
+        e.target.name === "phoneNumber"
+          ? formatIdentifier(e.target.value)
+          : e.target.value,
     }));
   };
 
@@ -85,7 +89,7 @@ export default function AccountPage() {
       const response = await authService.updateProfile({
         name: fullUpdatedName,
         email: form.email,
-        phone: form.phoneNumber,
+        phone: formatIdentifier(form.phoneNumber),
       });
 
       if (response.success) {
@@ -95,7 +99,7 @@ export default function AccountPage() {
         await update({
           name: fullUpdatedName,
           email: form.email,
-          phone: form.phoneNumber,
+          phone: formatIdentifier(form.phoneNumber),
         });
       } else {
         toast.error("Failed to update profile");

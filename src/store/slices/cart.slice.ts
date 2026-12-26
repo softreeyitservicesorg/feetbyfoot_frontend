@@ -14,7 +14,7 @@ export type CartItem = {
   name: string;
   image: string;
   price: string | number;
-  size: string;
+  size?: string;
   color?: string;
   quantity: number;
 };
@@ -25,7 +25,7 @@ type CartState = {
 };
 
 const initialState: CartState = {
-  items: loadCartFromStorage(),
+  items: [],
   isAuthenticatedMode: false,
 };
 
@@ -63,17 +63,14 @@ export const addToCartAsync = createAsyncThunk(
   "cart/addToCartAsync",
   async (payload: {
     id: string;
-    size: string;
+    size?: string;
     quantity: number;
     name: string;
     image: string;
     price: string | number;
     color?: string;
   }) => {
-    const normalizedSize = payload.size?.trim();
-    if (!normalizedSize) {
-      throw new Error("Size selection is required before adding to cart.");
-    }
+    const normalizedSize = payload.size?.trim() || undefined;
 
     const session = await getSession();
     const isAuth = !!session?.accessToken;
@@ -83,6 +80,7 @@ export const addToCartAsync = createAsyncThunk(
       const response = await cartService.addItem({
         productId: payload.id,
         size: normalizedSize,
+        color: payload.color?.trim() || undefined,
         quantity: payload.quantity,
       });
       // Return the backend's idea of the cart items
@@ -112,6 +110,13 @@ const cartSlice = createSlice({
       // to prevent "Ghost" items from being migrated again on next refresh.
       if (action.payload) {
         saveCartToStorage([]);
+      }
+    },
+
+    /* Load guest cart from localStorage after mount (avoids hydration mismatch) */
+    hydrateCart(state) {
+      if (state.items.length === 0) {
+        state.items = loadCartFromStorage();
       }
     },
 
@@ -152,7 +157,7 @@ const cartSlice = createSlice({
       state,
       action: PayloadAction<{
         id: string;
-        size: string;
+        size?: string;
         quantity: number;
       }>,
     ) {
@@ -169,7 +174,7 @@ const cartSlice = createSlice({
       }
     },
 
-    removeFromCart(state, action: PayloadAction<{ id: string; size: string }>) {
+    removeFromCart(state, action: PayloadAction<{ id: string; size?: string }>) {
       state.items = state.items.filter(
         (item) =>
           !(item.id === action.payload.id && item.size === action.payload.size),
@@ -225,6 +230,7 @@ export const {
   clearCart,
   setCart,
   setAuthMode,
+  hydrateCart,
 } = cartSlice.actions;
 
 export default cartSlice.reducer;

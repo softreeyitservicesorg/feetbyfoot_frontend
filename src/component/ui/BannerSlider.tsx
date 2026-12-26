@@ -137,8 +137,8 @@ export default function BannerSlider({
       ref={sliderRef}
       className="relative w-full overflow-hidden bg-[#0a0a0a]"
       style={{
-        minHeight: "clamp(280px, 50vh, 350px)",
-        height: "clamp(300px, 45vw, 480px)"
+        minHeight: "clamp(220px, 30vh, 260px)",
+        height: "clamp(240px, 34vw, 360px)"
       }}
       role="region"
       aria-label="Hero banner slideshow"

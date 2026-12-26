@@ -831,11 +831,9 @@ function OrderPage() {
       label: "PDF",
       render: (row) => (
         <OrderPdfDownloadIcon
-          enabled={canDownloadOrderInvoicePdf({
-            paymentStatus: row.paymentStatus,
-          })}
+          enabled={canDownloadOrderInvoicePdf({ paymentStatus: row.paymentStatus, paymentMethod: (row as { paymentMethod?: string }).paymentMethod, orderStatus: (row as { orderStatus?: string }).orderStatus ?? (row as { status?: string }).status })}
           enabledTitle="Download invoice (PDF)"
-          disabledTitle="Invoice PDF is available once payment is completed (paid)."
+          disabledTitle="Invoice PDF is available for confirmed COD orders, or once online payment is completed."
           onDownload={() =>
             ordersService.downloadAdminSingleOrderInvoicePdf(
               row._id,

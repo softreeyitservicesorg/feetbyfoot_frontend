@@ -65,9 +65,13 @@ export function handleApiError(error: unknown, context?: string): never {
       data?: unknown;
     };
 
-    const message = context
-      ? `${err.message} (${context})`
-      : err.message;
+    const backendMsg = (err.data as any)?.message;
+    const detail = Array.isArray(backendMsg)
+      ? backendMsg.join("; ")
+      : typeof backendMsg === "string"
+        ? backendMsg
+        : err.message;
+    const message = context ? `${detail} (${context})` : detail;
 
     throw Object.assign(new Error(message), {
       status: err.status,

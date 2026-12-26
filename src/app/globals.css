@@ -1055,3 +1055,8 @@ input:-webkit-autofill:focus {
   caret-color: #ffffff;
   transition: background-color 9999s ease-in-out 0s;
 }
+
+/* fbf-overflow-fix: FadeIn pre-animation offset must not widen the page */
+html, body {
+  overflow-x: clip;
+}

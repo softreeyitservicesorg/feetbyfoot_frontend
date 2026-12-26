@@ -175,6 +175,7 @@ function ProductPage() {
 
     { key: "price", label: "Price", type: "number", required: true, cols: 1 },
     { key: "salePrice", label: "Sale Price", type: "number", cols: 1 },
+    { key: "quantity", label: "Stock Quantity (only if no variants)", type: "number", required: false, cols: 1, placeholder: "e.g. 10" },
     {
       key: "currency",
       label: "Currency",
@@ -255,16 +256,25 @@ function ProductPage() {
     },
 
     {
+      key: "colors",
+      label: "Colors",
+      type: "multiselect",
+      allowCustom: true,
+      options: colorOptions,
+      placeholder: "Pick colors, then fill size & qty below",
+    },
+
+    {
       key: "sizes",
       label: "Sizes",
       type: "sizes",
-      required: true,
+      required: false,
       cols: 2,
       options: colorOptions,
       validate: (value) => {
         const normalizedSizes = normalizeProductSizes(value);
         if (normalizedSizes.length === 0) {
-          return "Add at least one valid size with color and quantity greater than 0";
+          return null;
         }
         const seenSkus = new Set<string>();
         for (const item of normalizedSizes) {
@@ -342,12 +352,21 @@ function ProductPage() {
       : [];
 
     const length = String(values.length ?? "").trim();
-    const rawSizes = Array.isArray(values.sizes) ? values.sizes : [];
-    
-    if (rawSizes.length === 0) {
-      toast.error("Add at least one valid size with quantity greater than 0");
-      return;
+    const allRows = Array.isArray(values.sizes) ? values.sizes : [];
+    const rawSizes = allRows.filter(
+      (r: any) => String(r?.color ?? "").trim() || String(r?.size ?? "").trim()
+    );
+    const incomplete = rawSizes.find(
+      (r: any) => !String(r?.color ?? "").trim() || !String(r?.size ?? "").trim()
+    );
+    if (incomplete) {
+      const msg = String((incomplete as any).color ?? "").trim()
+        ? `Variant "${(incomplete as any).color}": please select a Size`
+        : `Variant with size "${(incomplete as any).size}": please enter a Color`;
+      toast.error(msg);
+      throw new Error(msg);
     }
+    
 
     const sizes = await Promise.all(
       rawSizes.map(async (size: any) => {
@@ -417,6 +436,7 @@ function ProductPage() {
     const calculatedIsActive = sizes.length === 0 || sizes.some((s) => s.isActive !== false);
 
     const payload: CreateProductPayload & {
+      quantity?: number;
       categoryTypeIds?: string[];
       colors?: string[];
     } = {
@@ -424,12 +444,14 @@ function ProductPage() {
       slug,
       length,
       isActive: calculatedIsActive,
-      categoryTypeId: categoryTypeIds[0] ?? "",
+      // Sub-category is optional: send nothing (not "") when none is chosen
+      categoryTypeId: (categoryTypeIds[0] || undefined) as any,
       categoryTypeIds,
       color: colors[0] ?? "",
       colors,
       price: Number(values.price),
       salePrice: Number(values.salePrice || 0),
+      quantity: Number(values.quantity || 0),
       gstRate: Number(values.gstRate || 18),
       currency: String(values.currency ?? "INR"),
       imageUrls: normalizedImageUrls,
@@ -445,6 +467,7 @@ function ProductPage() {
         toast.success("Product created");
       }
 
+      try { window.localStorage.removeItem("draft:product:new"); } catch {}
       setOpen(false);
       setEditing(null);
       await fetchProducts();
@@ -673,6 +696,7 @@ function ProductPage() {
           imageUrls: (sizeEntry as any).imageUrls ?? [],
         })) ?? [{ color: "", size: "", sku: "", quantity: 0, isActive: true }],
       gstRate: String(editing.gstRate ?? 18),
+      colors: [...new Set((editing.sizes ?? []).map((s) => String((s as any).color ?? "").trim()).filter((c) => c && c !== "Default"))],
     }
     : {
       name: "",
@@ -686,6 +710,7 @@ function ProductPage() {
       gstRate: "18",
       length: "",
       sizes: [{ color: "", size: "", sku: "", quantity: 0, isActive: true }],
+      colors: [],
       gender: [],
       tags: [],
       imageUrls: [],
@@ -874,6 +899,7 @@ function ProductPage() {
           key={editing?._id ?? "create-product"}
           fields={PRODUCT_FIELDS}
           initialValues={initialFormValues}
+          draftKey={editing ? undefined : "draft:product:new"}
           submitLabel={editing ? "Update" : "Create"}
           onSubmit={handleSubmit}
           onValuesChange={(nextValues, previousValues) => {
